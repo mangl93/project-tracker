@@ -2,15 +2,15 @@
 
 Una skill para Claude Code que convierte tu sesión de desarrollo en memoria persistente. Cada vez que trabajas en un proyecto, Claude recuerda qué hiciste, qué quedó pendiente y por qué tomaste ciertas decisiones.
 
-Pensada para proyectos de ciberseguridad donde tienes múltiples frentes abiertos: scripts de análisis, plataformas SOC, herramientas de triage... y no quieres empezar cada sesión desde cero explicándole a Claude el contexto.
+Si alguna vez has tenido que empezar una sesión explicándole a Claude el contexto del proyecto desde cero, esto es para ti.
 
 ---
 
 ## ¿Qué problema resuelve?
 
-Si has usado Claude Code para desarrollar algo medianamente complejo, sabrás que al día siguiente tienes que volver a explicarle qué es el proyecto, dónde estabas, qué tienes pendiente...
+Claude no recuerda nada entre sesiones. Cada vez que abres una conversación nueva es como si nunca hubiera trabajado contigo.
 
-Esta skill soluciona eso usando **Neo4j como memoria del proyecto** y **Graphify como mapa del código**. Claude los consulta automáticamente cada vez que arrancas sesión.
+Esta skill usa **Neo4j como memoria del proyecto** y **Graphify como mapa del código**. Claude los consulta automáticamente al arrancar, así que sabe exactamente dónde lo dejaste.
 
 ---
 
@@ -21,7 +21,7 @@ Esta skill soluciona eso usando **Neo4j como memoria del proyecto** y **Graphify
 Escribes `/project-tracker` y Claude te pregunta 4 cosas:
 
 1. Nombre del proyecto
-2. Nombre del contenedor Neo4j (ya lo tienes corriendo)
+2. Nombre del contenedor Neo4j
 3. Puerto bolt
 4. Contraseña
 
@@ -29,18 +29,18 @@ Con eso crea el archivo de configuración, inicializa el schema en Neo4j y mapea
 
 ### Cada sesión siguiente
 
-Claude arranca, lee el config y sin que le digas nada te muestra:
+Claude arranca y sin que le digas nada te muestra:
 
 ```
 📋 [mi-proyecto] — Session 20260606_001
-Última sesión: 2026-06-05 — Implementé el parser de Wazuh y arreglé el scoring engine
+Última sesión: 2026-06-05 — Implementé el sistema de autenticación y arreglé el bug de CORS
 
 Pendiente (3):
-  🔴 fix_crowdstrike_normalizer
-  🟠 ampliar_patrones_email_analyzer
-  🟡 github_repo_init
+  🔴 fix_payment_gateway
+  🟠 add_unit_tests_auth
+  🟡 update_docs
 
-Fase actual: Pipeline de Ingesta
+Fase actual: Backend API
 Graphify: ✓ listo
 ```
 
@@ -51,7 +51,7 @@ Mientras trabajas, Claude va guardando en Neo4j sin que se lo pidas:
 - **Terminas algo** → lo marca como done con fecha
 - **Encuentras un bug** → crea un nodo Finding con causa raíz
 - **Tomas una decisión técnica** → guarda el por qué y qué alternativas descartaste
-- **Corres un test masivo** → guarda los resultados y findings asociados
+- **Corres tests** → guarda los resultados y los problemas encontrados
 
 ### Al terminar
 
@@ -71,19 +71,19 @@ Claude guarda un resumen de la sesión. Dos frases, orientadas a que la próxima
 | **TestRun** | Resultados de tests con métricas |
 | **Session** | Resumen de cada sesión de trabajo |
 
-Todo conectado entre sí: un Finding genera una Task, una Task cierra un Finding, una Session sabe qué Tasks completó.
+Todo conectado entre sí: un bug genera una tarea, una tarea cierra el bug, cada sesión sabe exactamente qué completó.
 
 ---
 
 ## Qué hace Graphify
 
-Mapea todo el código del proyecto en un grafo navegable. Claude lo usa para responder preguntas tipo:
+Mapea todo el código del proyecto en un grafo navegable. Claude lo usa para responder preguntas como:
 
-- "¿Dónde está la función que normaliza alertas de CrowdStrike?"
-- "¿Qué llama a `enrich_alert()`?"
+- "¿Dónde está la función que gestiona los pagos?"
+- "¿Qué módulos dependen de este servicio?"
 - "¿Qué se rompe si cambio este modelo?"
 
-Sin Graphify, Claude tiene que leer ficheros uno a uno. Con Graphify, sabe dónde mirar antes de abrir nada.
+Sin Graphify, Claude lee ficheros uno a uno. Con Graphify, sabe dónde mirar antes de abrir nada — mucho más rápido en proyectos grandes.
 
 ---
 
@@ -98,8 +98,7 @@ Sin Graphify, Claude tiene que leer ficheros uno a uno. Con Graphify, sabe dónd
 ## Instalación
 
 ```bash
-# Clona la skill en tu directorio de skills de Claude
-git clone https://github.com/tu-usuario/project-tracker ~/.claude/skills/project-tracker
+git clone https://github.com/mangl93/project-tracker ~/.claude/skills/project-tracker
 ```
 
 O copia la carpeta manualmente a `~/.claude/skills/project-tracker/`.
@@ -119,12 +118,12 @@ claude
 /project-tracker
 ```
 
-Primera vez: te pregunta los datos de conexión.
-Siguientes veces: carga el contexto automáticamente.
+Primera vez: te pregunta los datos de conexión y lo configura todo.  
+Siguientes veces: carga el contexto automáticamente sin preguntar nada.
 
 ---
 
-## Estructura de archivos
+## Estructura
 
 ```
 project-tracker/
@@ -133,12 +132,6 @@ project-tracker/
     ├── schema.md               # Cypher para inicializar Neo4j
     └── queries.md              # Queries de consulta frecuente
 ```
-
----
-
-## Para quién es esto
-
-Para cualquiera que use Claude Code en proyectos de desarrollo continuado — especialmente útil en ciberseguridad donde tienes proyectos con múltiples fases, muchas decisiones técnicas que documentar y tests recurrentes cuyos resultados quieres trazar en el tiempo.
 
 ---
 
